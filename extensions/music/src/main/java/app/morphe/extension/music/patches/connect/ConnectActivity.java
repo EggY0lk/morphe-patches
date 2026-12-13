@@ -1,6 +1,6 @@
 package app.morphe.extension.music.patches.connect;
 
-import app.morphe.extension.music.R;
+import app.morphe.extension.R;
 import android.app.Activity;
 import android.content.Context;
 import android.os.Bundle;
