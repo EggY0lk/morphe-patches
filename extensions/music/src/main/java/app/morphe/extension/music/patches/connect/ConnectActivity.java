@@ -11,7 +11,6 @@ import android.widget.SeekBar;
 import android.widget.TextView;
 
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AppCompatActivity;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -22,7 +21,7 @@ import java.util.List;
  * Lists discovered Pear Desktop hosts, connects to one, and forwards playback / queue / volume
  * commands over the shared v1 WebSocket protocol. Renders playback state pushed by the host.
  */
-public class ConnectActivity extends AppCompatActivity implements ConnectManager.Listener {
+public class ConnectActivity extends Activity implements ConnectManager.Listener {
 
     private ConnectManager manager;
 
