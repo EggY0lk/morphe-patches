@@ -1,5 +1,6 @@
 package app.morphe.extension.music.patches.connect;
 
+import app.morphe.extension.music.R;
 import android.app.Activity;
 import android.content.Context;
 import android.os.Bundle;
@@ -68,7 +69,7 @@ public class ConnectActivity extends Activity implements ConnectManager.Listener
         scanButton.setOnClickListener(v -> {
             deviceIds.clear(); deviceNames.clear(); deviceHosts.clear(); devicePorts.clear();
             adapter.notifyDataSetChanged();
-            statusView.setText(R.string.morphe_music_connect_discovering);
+            statusView.setText(getString(R.string.morphe_music_connect_discovering));
             manager.startDiscovery();
         });
 
@@ -133,14 +134,14 @@ public class ConnectActivity extends Activity implements ConnectManager.Listener
     private void refreshUI() {
         boolean connected = manager.connectedHost() != null;
         connectButton.setText(connected
-                ? R.string.morphe_music_connect_disconnect
-                : R.string.morphe_music_connect_connect);
+                ? getString(R.string.morphe_music_connect_disconnect)
+                : getString(R.string.morphe_music_connect_connect));
         playButton.setEnabled(connected);
         prevButton.setEnabled(connected);
         nextButton.setEnabled(connected);
         muteButton.setEnabled(connected);
         volumeBar.setEnabled(connected);
-        if (!connected) statusView.setText(R.string.morphe_music_connect_disconnected);
+        if (!connected) statusView.setText(getString(R.string.morphe_music_connect_disconnected));
     }
 
     // ---- ConnectManager.Listener ----
@@ -173,13 +174,13 @@ public class ConnectActivity extends Activity implements ConnectManager.Listener
 
     @Override
     public void onConnected(String deviceId) {
-        statusView.setText(R.string.morphe_music_connect_connected);
+        statusView.setText(getString(R.string.morphe_music_connect_connected));
         refreshUI();
     }
 
     @Override
     public void onDisconnected() {
-        statusView.setText(R.string.morphe_music_connect_disconnected);
+        statusView.setText(getString(R.string.morphe_music_connect_disconnected));
         refreshUI();
     }
 
@@ -200,8 +201,8 @@ public class ConnectActivity extends Activity implements ConnectManager.Listener
             }
             nowPlayingView.setText(sb);
             statusView.setText(state.isPlaying
-                    ? R.string.morphe_music_connect_playing
-                    : R.string.morphe_music_connect_paused);
+                    ? getString(R.string.morphe_music_connect_playing)
+                    : getString(R.string.morphe_music_connect_paused));
             volumeBar.setProgress(state.volume);
             volumeView.setText(String.valueOf(state.volume));
             playButton.setText(state.isPlaying ? "Pause" : "Play");

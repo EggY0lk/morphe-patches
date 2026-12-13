@@ -344,7 +344,7 @@ public class ConnectManager {
     }
 
     /** Minimal RFC 6455 WebSocket text client (same pattern as DiscordWebSocket). */
-    private static class ConnectSocket {
+    private class ConnectSocket {
         private final String host;
         private final int port;
         private final Callbacks cb;
