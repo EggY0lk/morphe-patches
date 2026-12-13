@@ -27,8 +27,6 @@ import java.util.concurrent.CopyOnWriteArrayList;
 
 import org.json.JSONObject;
 
-import app.morphe.extension.music.patches.jam.IJamBridge;
-
 /**
  * YouTube Music Connect client (remote half).
  * <p>
@@ -59,10 +57,6 @@ public class ConnectManager {
     private ConnectSocket activeSocket;
     private String connectedDeviceId;
     private String connectedHost;
-
-    /** JamBridge binder for the vice-versa direction (documented limitation, see class javadoc). */
-    private IJamBridge jamBridge;
-    private ServiceConnection jamConnection;
 
     public interface Listener {
         void onDeviceFound(String deviceId, String name, String host, int port);
@@ -312,9 +306,6 @@ public class ConnectManager {
                 });
                 break;
             default:
-                // Mutating commands from a Pear host (vice-versa) would be translated to JamBridge
-                // calls here. Trust.capability rejects direct binder access from non-companion
-                // packages, so this path is documented as a v1 limitation.
                 Log.w(TAG, "unsupported incoming type: " + type);
                 break;
         }
@@ -350,70 +341,6 @@ public class ConnectManager {
         s.thumbnail = p.optString("thumbnail", null);
         s.duration = p.optInt("duration", -1) < 0 ? null : p.optInt("duration");
         return s;
-    }
-
-    /** JamBridge service connection for the vice-versa direction (documented limitation). */
-    private void bindJamBridge() {
-        if (jamBridge != null) return;
-        jamConnection = new ServiceConnection() {
-            @Override public void onServiceConnected(ComponentName name, IBinder binder) {
-                jamBridge = IJamBridge.Stub.asInterface(binder);
-            }
-            @Override public void onServiceDisconnected(ComponentName name) {
-                jamBridge = null;
-            }
-        };
-        Intent intent = new Intent();
-        intent.setComponent(new ComponentName(
-                "app.morphe.extension.music",
-                "app.morphe.extension.music.patches.jam.JamBridgeService"));
-        context.bindService(intent, jamConnection, Context.BIND_AUTO_CREATE);
-    }
-
-    /** Unbind JamBridge. */
-    public void unbindJamBridge() {
-        if (jamConnection != null) {
-            try { context.unbindService(jamConnection); } catch (Exception ignored) {}
-            jamConnection = null;
-        }
-        jamBridge = null;
-    }
-
-    /** Translate an incoming mutating command to a JamBridge call (vice-versa). May fail if the
-     *  Jam companion package / capability is not set — see Trust.capability in JamBridgeService. */
-    public boolean dispatchJamCommand(String op, JSONObject payload) {
-        if (jamBridge == null) bindJamBridge();
-        if (jamBridge == null) {
-            Log.w(TAG, "JamBridge unavailable; vice-versa control requires trusted capability");
-            return false;
-        }
-        try {
-            String body = ConnectBridge.newRequest(op).toString();
-            // merge payload fields into body where applicable
-            if (payload != null) {
-                java.util.Iterator<String> keys = payload.keys();
-                while (keys.hasNext()) {
-                    String k = keys.next();
-                    body = merge(body, k, payload.opt(k));
-                }
-            }
-            String result = jamBridge.call("connect", body);
-            JSONObject res = new JSONObject(result);
-            return res.optBoolean("ok", false);
-        } catch (Exception e) {
-            Log.e(TAG, "jam command failed", e);
-            return false;
-        }
-    }
-
-    private static String merge(String json, String k, Object v) {
-        try {
-            JSONObject o = new JSONObject(json);
-            o.put(k, v);
-            return o.toString();
-        } catch (Exception e) {
-            return json;
-        }
     }
 
     /** Minimal RFC 6455 WebSocket text client (same pattern as DiscordWebSocket). */

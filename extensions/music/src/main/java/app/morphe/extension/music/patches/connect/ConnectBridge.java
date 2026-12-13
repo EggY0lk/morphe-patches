@@ -26,43 +26,123 @@ public final class ConnectBridge {
     }
 
     public static String add(String videoId) {
-        return newRequest("ADD").put("videoId", videoId);
+        try {
+            return new org.json.JSONObject()
+                    .put("op", "ADD")
+                    .put("id", UUID.randomUUID().toString())
+                    .put("videoId", videoId)
+                    .toString();
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     public static String playNext(String videoId) {
-        return newRequest("PLAY_NEXT").put("videoId", videoId);
+        try {
+            return new org.json.JSONObject()
+                    .put("op", "PLAY_NEXT")
+                    .put("id", UUID.randomUUID().toString())
+                    .put("videoId", videoId)
+                    .toString();
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     public static String remove(String itemId, String revision) {
-        return newRequest("REMOVE").put("item", itemId).put("revision", revision);
+        try {
+            return new org.json.JSONObject()
+                    .put("op", "REMOVE")
+                    .put("id", UUID.randomUUID().toString())
+                    .put("item", itemId)
+                    .put("revision", revision)
+                    .toString();
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     public static String remove(String itemId, String revision, int lane) {
-        return newRequest("REMOVE").put("item", itemId).put("revision", revision).put("lane", lane);
+        try {
+            return new org.json.JSONObject()
+                    .put("op", "REMOVE")
+                    .put("id", UUID.randomUUID().toString())
+                    .put("item", itemId)
+                    .put("revision", revision)
+                    .put("lane", lane)
+                    .toString();
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     public static String move(String itemId, String targetId, String revision) {
-        return newRequest("MOVE").put("item", itemId).put("target", targetId).put("revision", revision);
+        try {
+            return new org.json.JSONObject()
+                    .put("op", "MOVE")
+                    .put("id", UUID.randomUUID().toString())
+                    .put("item", itemId)
+                    .put("target", targetId)
+                    .put("revision", revision)
+                    .toString();
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     public static String move(String itemId, String targetId, String revision, int lane) {
-        return newRequest("MOVE")
-                .put("item", itemId)
-                .put("target", targetId)
-                .put("revision", revision)
-                .put("lane", lane);
+        try {
+            return new org.json.JSONObject()
+                    .put("op", "MOVE")
+                    .put("id", UUID.randomUUID().toString())
+                    .put("item", itemId)
+                    .put("target", targetId)
+                    .put("revision", revision)
+                    .put("lane", lane)
+                    .toString();
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     public static String play(String videoId, String itemId) {
-        return newRequest("PLAY").put("videoId", videoId).put("item", itemId);
+        try {
+            return new org.json.JSONObject()
+                    .put("op", "PLAY")
+                    .put("id", UUID.randomUUID().toString())
+                    .put("videoId", videoId)
+                    .put("item", itemId)
+                    .toString();
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     public static String play(String videoId, String itemId, boolean playing) {
-        return newRequest("PLAY").put("videoId", videoId).put("item", itemId).put("playing", playing);
+        try {
+            return new org.json.JSONObject()
+                    .put("op", "PLAY")
+                    .put("id", UUID.randomUUID().toString())
+                    .put("videoId", videoId)
+                    .put("item", itemId)
+                    .put("playing", playing)
+                    .toString();
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     public static String seek(String videoId, long position) {
-        return newRequest("SEEK").put("videoId", videoId).put("position", position);
+        try {
+            return new org.json.JSONObject()
+                    .put("op", "SEEK")
+                    .put("id", UUID.randomUUID().toString())
+                    .put("videoId", videoId)
+                    .put("position", position)
+                    .toString();
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     public static String skipNext() {
@@ -84,9 +164,9 @@ public final class ConnectBridge {
         }
     }
 
-    private static org.json.JSONObject newRequest(String op) {
+    private static String newRequest(String op) {
         try {
-            return new org.json.JSONObject().put("op", op).put("id", UUID.randomUUID().toString());
+            return new org.json.JSONObject().put("op", op).put("id", UUID.randomUUID().toString()).toString();
         } catch (Exception e) {
             throw new IllegalStateException(e);
         }
