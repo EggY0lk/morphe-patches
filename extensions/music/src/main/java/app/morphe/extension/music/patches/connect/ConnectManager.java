@@ -25,6 +25,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
 
+import org.json.JSONException;
 import org.json.JSONObject;
 
 /**
@@ -220,7 +221,11 @@ public class ConnectManager {
     public void sendDislike() { send("dislike", new JSONObject()); }
     public void sendAddToQueue(String videoId) { send("add-to-queue", arg("videoId", videoId)); }
     public void sendRemoveFromQueue(int index) { send("remove-from-queue", arg("index", index)); }
-    public void sendMoveInQueue(int from, int to) { send("move-in-queue", arg("fromIndex", from).put("toIndex", to)); }
+    public void sendMoveInQueue(int from, int to) {
+        try {
+            send("move-in-queue", arg("fromIndex", from).put("toIndex", to));
+        } catch (JSONException ignored) {}
+    }
     public void sendSetQueueIndex(int index) { send("set-queue-index", arg("index", index)); }
     public void sendClearQueue() { send("clear-queue", new JSONObject()); }
     public void sendSearch(String query) { send("search", arg("query", query)); }

@@ -4,6 +4,7 @@
     <string name="morphe_music_connect_disconnected">Disconnected</string>
     <string name="morphe_music_connect_no_song">No song</string>
     <string name="morphe_music_connect_discover">Discover players</string>
+    <string name="morphe_music_connect_discovering">Discovering players…</string>
     <string name="morphe_music_connect_connect">Connect</string>
     <string name="morphe_music_connect_connecting">Connecting…</string>
     <string name="morphe_music_connect_found">Found %d player(s)</string>
