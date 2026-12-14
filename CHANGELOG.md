@@ -1,3 +1,19 @@
+## [2.6.0](https://github.com/EggY0lk/morphe-patches/compare/v2.5.0...v2.6.0) (2026-12-14)
+
+### ✨ New Features
+
+* **connect:** add YouTube Music Connect remote client ([fde2973](https://github.com/EggY0lk/morphe-patches/commit/fde297311027986176797eb9ff688b77557165c8))
+* **music:** add YouTube Music Connect remote client (LAN discovery + WS + Jam bridge) ([17fecb5](https://github.com/EggY0lk/morphe-patches/commit/17fecb570a857ffb033474e9dff2424c7b03d855))
+
+### 🐛 Bug Fixes
+
+* **connect:** add connect strings to extension module resources ([7d4b9b8](https://github.com/EggY0lk/morphe-patches/commit/7d4b9b80831786c362c51fc71a08a6ef30855efb))
+* **connect:** correct R import package ([58b31e6](https://github.com/EggY0lk/morphe-patches/commit/58b31e67b9eb4d3252c6836b3d91ddb06d3fbde7))
+* **connect:** handle JSONException + add missing discover string ([bc3f8bf](https://github.com/EggY0lk/morphe-patches/commit/bc3f8bf6a2b01676c9cf417ffb3bf23012a79085))
+* **connect:** remove JamBridge vice-versa code + fix ConnectBridge return type ([b2cff42](https://github.com/EggY0lk/morphe-patches/commit/b2cff4275b4d66a661b7660a4916e8a23b290feb))
+* **connect:** resolve remaining compile errors in unit test build ([77551ca](https://github.com/EggY0lk/morphe-patches/commit/77551ca99bc7349d5ca99270f307b6355e3f78a9))
+* **connect:** use Activity instead of AppCompatActivity (no appcompat dep) ([7eb2c09](https://github.com/EggY0lk/morphe-patches/commit/7eb2c096e7bbf50a011cc1b2d9fff32737128696))
+
 ## [2.5.0](https://github.com/MorpheApp/morphe-patches/compare/v2.4.0...v2.5.0) (2026-12-04)
 
 ### ✨ New Features
