@@ -1,0 +1,437 @@
+package app.template.extension.connect;
+
+/**
+ * YouTube Music Connect client (remote half).
+ * <p>
+ * Discovers Pear Desktop hosts on the LAN via UDP {@code connect-announce} broadcasts (port 47409),
+ * opens a WebSocket to {@code ws://<host>:<port>/connect}, and sends the shared v1
+ * protocol commands to remote-control playback, queue and volume. Incoming state messages are
+ * pushed to registered {@link Listener}s for UI rendering.
+ * <p>
+ * Vice-versa direction (Pear controlling Morphe): isolated in {@link #dispatchIncoming} so the
+ * {@code JamBridgeService} binder limitation is explicit — {@code call("connect", ...)} is guarded
+ * by {@code Trust.capability} and expects the Jam companion package, so direct control of Morphe
+ * from an arbitrary Connect remote is not possible in v1 without a trusted capability channel.
+ */
+public class ConnectManager {
+
+    private static final String TAG = "ConnectManager";
+    private static final int DISCOVER_PORT = 47409;
+    private static final int WS_CONNECT_TIMEOUT_MS = 5_000;
+    private static final int WS_READ_TIMEOUT_MS = 10_000;
+
+    private final android.content.Context context;
+    private final android.os.Handler main = new android.os.Handler(android.os.Looper.getMainLooper());
+    private final java.util.concurrent.CopyOnWriteArrayList<Listener> listeners = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    private java.net.DatagramSocket discoverSocket;
+    private boolean discovering = false;
+
+    private ConnectSocket activeSocket;
+    private String connectedDeviceId;
+    private String connectedHost;
+
+    public interface Listener {
+        void onDeviceFound(String deviceId, String name, String host, int port);
+        void onDeviceLost(String deviceId);
+        void onConnecting(String host);
+        void onConnected(String deviceId);
+        void onDisconnected();
+        void onError(String message);
+        void onState(PlayerState state);
+        void onPositionChanged(int position);
+        void onVolumeChanged(int volume, boolean muted);
+        void onRepeatChanged(String mode);
+        void onShuffleChanged(boolean enabled);
+        void onVideoChanged(PlayerState.Song song);
+    }
+
+    public static class PlayerState {
+        public Song song;
+        public boolean isPlaying;
+        public int position;
+        public int volume;
+        public boolean muted;
+        public String repeat; // "NONE" | "ONE" | "ALL"
+        public boolean shuffle;
+
+        public static class Song {
+            public String videoId;
+            public String title;
+            public String artist;
+            public String thumbnail;
+            public Integer duration;
+        }
+    }
+
+    public ConnectManager(android.content.Context context) {
+        this.context = context.getApplicationContext();
+    }
+
+    /** Start UDP discovery. Callbacks fire on the main thread. */
+    public synchronized void startDiscovery() {
+        if (discovering) return;
+        discovering = true;
+        new Thread(() -> {
+            java.net.DatagramSocket s = null;
+            try {
+                s = new java.net.DatagramSocket(DISCOVER_PORT);
+                s.setBroadcast(true);
+                s.setSoTimeout(1000);
+                discoverSocket = s;
+                byte[] buf = new byte[8192];
+                while (discovering) {
+                    java.net.DatagramPacket p = new java.net.DatagramPacket(buf, buf.length);
+                    try {
+                        s.receive(p);
+                    } catch (java.net.SocketTimeoutException e) {
+                        continue;
+                    }
+                    String text = new String(p.getData(), 0, p.getLength(), java.nio.charset.StandardCharsets.UTF_8);
+                    org.json.JSONObject o = new org.json.JSONObject(text);
+                    if (!"connect-announce".equals(o.optString("type"))) continue;
+                    if (o.optInt("version", 0) != 1) continue;
+                    String deviceId = o.optString("deviceId");
+                    String name = o.optString("name", "Pear Desktop");
+                    int port = o.optInt("port", 26539);
+                    String host = p.getAddress().getHostAddress();
+                    main.post(() -> {
+                        for (Listener l : listeners) l.onDeviceFound(deviceId, name, host, port);
+                    });
+                }
+            } catch (Exception e) {
+                android.util.Log.e(TAG, "discovery failed", e);
+                main.post(() -> {
+                    for (Listener l : listeners) l.onError("discovery: " + e.getMessage());
+                });
+            } finally {
+                if (s != null) s.close();
+                discoverSocket = null;
+            }
+        }, "ConnectDiscovery").start();
+    }
+
+    public synchronized void stopDiscovery() {
+        discovering = false;
+        java.net.DatagramSocket s = discoverSocket;
+        if (s != null) { s.close(); discoverSocket = null; }
+    }
+
+    /** Add a listener. */
+    public void addListener(Listener l) { listeners.add(l); }
+    public void removeListener(Listener l) { listeners.remove(l); }
+
+    /** Currently connected host, or null. */
+    public synchronized String connectedHost() { return connectedHost; }
+
+    /** Connect to a discovered host. Replaces any active connection. */
+    public synchronized void connect(String deviceId, String host, int port) {
+        disconnect();
+        connectedHost = host;
+        connectedDeviceId = deviceId;
+        main.post(() -> {
+            for (Listener l : listeners) l.onConnecting(host);
+        });
+        activeSocket = new ConnectSocket(host, port, new ConnectSocket.Callbacks() {
+            @Override public void onOpen() {
+                main.post(() -> {
+                    for (Listener l : listeners) l.onConnected(deviceId);
+                });
+                sendHello();
+            }
+            @Override public void onMessage(String text) {
+                dispatchIncoming(text);
+            }
+            @Override public void onClose() {
+                main.post(() -> {
+                    connectedHost = null;
+                    connectedDeviceId = null;
+                    activeSocket = null;
+                    for (Listener l : listeners) l.onDisconnected();
+                });
+            }
+            @Override public void onError(String message) {
+                main.post(() -> {
+                    for (Listener l : listeners) l.onError(message);
+                });
+            }
+        });
+        activeSocket.connect();
+    }
+
+    public synchronized void disconnect() {
+        if (activeSocket != null) {
+            activeSocket.close();
+            activeSocket = null;
+        }
+        connectedHost = null;
+        connectedDeviceId = null;
+    }
+
+    private void sendHello() {
+        org.json.JSONObject p = new org.json.JSONObject();
+        try {
+            p.put("clientId", java.util.UUID.randomUUID().toString());
+            p.put("clientName", "Morphe");
+            p.put("version", "1.0.0");
+        } catch (Exception ignored) {}
+        send("hello", p);
+    }
+
+    public void sendSnapshot() { send("snapshot", new org.json.JSONObject()); }
+    public void sendPlay() { send("play", new org.json.JSONObject()); }
+    public void sendPause() { send("pause", new org.json.JSONObject()); }
+    public void sendTogglePlay() { send("toggle-play", new org.json.JSONObject()); }
+    public void sendNext() { send("next", new org.json.JSONObject()); }
+    public void sendPrevious() { send("previous", new org.json.JSONObject()); }
+    public void sendMuteUnmute() { send("mute-unmute", new org.json.JSONObject()); }
+    public void sendSeek(int seconds) { send("seek", arg("seconds", seconds)); }
+    public void sendVolume(int volume) { send("volume", arg("volume", volume)); }
+    public void sendRepeat(String mode) { send("repeat", arg("mode", mode)); }
+    public void sendShuffle(boolean enabled) { send("shuffle", arg("enabled", enabled)); }
+    public void sendLike() { send("like", new org.json.JSONObject()); }
+    public void sendDislike() { send("dislike", new org.json.JSONObject()); }
+    public void sendAddToQueue(String videoId) { send("add-to-queue", arg("videoId", videoId)); }
+    public void sendRemoveFromQueue(int index) { send("remove-from-queue", arg("index", index)); }
+    public void sendMoveInQueue(int from, int to) {
+        try {
+            send("move-in-queue", arg("fromIndex", from).put("toIndex", to));
+        } catch (org.json.JSONException ignored) {}
+    }
+    public void sendSetQueueIndex(int index) { send("set-queue-index", arg("index", index)); }
+    public void sendClearQueue() { send("clear-queue", new org.json.JSONObject()); }
+    public void sendSearch(String query) { send("search", arg("query", query)); }
+
+    private void send(String type, org.json.JSONObject payload) {
+        if (activeSocket == null) return;
+        org.json.JSONObject env = new org.json.JSONObject();
+        try {
+            env.put("id", java.util.UUID.randomUUID().toString());
+            env.put("type", type);
+            env.put("payload", payload);
+            env.put("ts", System.currentTimeMillis());
+        } catch (Exception ignored) {}
+        activeSocket.send(env.toString());
+    }
+
+    private static org.json.JSONObject arg(String k, Object v) {
+        try { return new org.json.JSONObject().put(k, v); } catch (Exception e) { return new org.json.JSONObject(); }
+    }
+
+    /** Parse an incoming v1 envelope and dispatch to listeners / JamBridge. */
+    private void dispatchIncoming(String text) {
+        org.json.JSONObject env;
+        try { env = new org.json.JSONObject(text); } catch (Exception e) {
+            android.util.Log.w(TAG, "invalid envelope", e); return;
+        }
+        String type = env.optString("type", null);
+        if (type == null) return;
+        org.json.JSONObject payload = env.optJSONObject("payload");
+
+        switch (type) {
+            case "hello-ack":
+                connectedDeviceId = payload != null ? payload.optString("deviceId", connectedDeviceId) : connectedDeviceId;
+                break;
+            case "state":
+                main.post(() -> {
+                    for (Listener l : listeners) l.onState(parseState(payload));
+                });
+                break;
+            case "player-state-changed":
+                main.post(() -> {
+                    for (Listener l : listeners) {
+                        l.onState(partialState(payload));
+                    }
+                });
+                break;
+            case "position-changed":
+                main.post(() -> {
+                    int pos = payload != null ? payload.optInt("position", 0) : 0;
+                    for (Listener l : listeners) l.onPositionChanged(pos);
+                });
+                break;
+            case "volume-changed":
+                main.post(() -> {
+                    int vol = payload != null ? payload.optInt("volume", 0) : 0;
+                    boolean muted = payload != null && payload.optBoolean("muted", false);
+                    for (Listener l : listeners) l.onVolumeChanged(vol, muted);
+                });
+                break;
+            case "repeat-changed":
+                main.post(() -> {
+                    String mode = payload != null ? payload.optString("mode", "NONE") : "NONE";
+                    for (Listener l : listeners) l.onRepeatChanged(mode);
+                });
+                break;
+            case "shuffle-changed":
+                main.post(() -> {
+                    boolean en = payload != null && payload.optBoolean("enabled", false);
+                    for (Listener l : listeners) l.onShuffleChanged(en);
+                });
+                break;
+            case "video-changed":
+                main.post(() -> {
+                    PlayerState.Song song = payload != null ? parseSong(payload.optJSONObject("song")) : null;
+                    for (Listener l : listeners) l.onVideoChanged(song);
+                });
+                break;
+            case "error":
+                String code = payload != null ? payload.optString("code", "unknown") : "unknown";
+                String msg = payload != null ? payload.optString("message", "") : "";
+                main.post(() -> {
+                    for (Listener l : listeners) l.onError(code + ": " + msg);
+                });
+                break;
+            default:
+                android.util.Log.w(TAG, "unsupported incoming type: " + type);
+                break;
+        }
+    }
+
+    private PlayerState parseState(org.json.JSONObject p) {
+        PlayerState s = new PlayerState();
+        if (p == null) return s;
+        s.song = parseSong(p.optJSONObject("song"));
+        s.isPlaying = p.optBoolean("isPlaying", false);
+        s.position = p.optInt("position", 0);
+        s.volume = p.optInt("volume", 100);
+        s.muted = p.optBoolean("muted", false);
+        s.repeat = p.optString("repeat", "NONE");
+        s.shuffle = p.optBoolean("shuffle", false);
+        return s;
+    }
+
+    private PlayerState partialState(org.json.JSONObject p) {
+        PlayerState s = new PlayerState();
+        if (p == null) return s;
+        s.isPlaying = p.optBoolean("isPlaying", s.isPlaying);
+        s.position = p.optInt("position", s.position);
+        return s;
+    }
+
+    private PlayerState.Song parseSong(org.json.JSONObject p) {
+        if (p == null) return null;
+        PlayerState.Song s = new PlayerState.Song();
+        s.videoId = p.optString("videoId", null);
+        s.title = p.optString("title", null);
+        s.artist = p.optString("artist", null);
+        s.thumbnail = p.optString("thumbnail", null);
+        s.duration = p.optInt("duration", -1) < 0 ? null : p.optInt("duration");
+        return s;
+    }
+
+    /** Minimal RFC 6455 WebSocket text client (same pattern as DiscordWebSocket). */
+    private class ConnectSocket {
+        private final String host;
+        private final int port;
+        private final Callbacks cb;
+        private java.net.Socket socket;
+        private java.io.OutputStream out;
+        private java.io.BufferedReader in;
+        private boolean running;
+
+        ConnectSocket(String host, int port, Callbacks cb) {
+            this.host = host; this.port = port; this.cb = cb;
+        }
+
+        void connect() {
+            new Thread(() -> {
+                try {
+                    java.net.URI uri = new java.net.URI("ws://" + host + ":" + port + "/connect");
+                    socket = new java.net.Socket(uri.getHost(), uri.getPort());
+                    socket.setSoTimeout(WS_READ_TIMEOUT_MS);
+                    out = socket.getOutputStream();
+                    in = new java.io.BufferedReader(new java.io.InputStreamReader(socket.getInputStream(), java.nio.charset.StandardCharsets.UTF_8));
+
+                    String key = base64(randomBytes(16));
+                    StringBuilder req = new StringBuilder();
+                    req.append("GET ").append(uri.getPath()).append(" HTTP/1.1\r\n");
+                    req.append("Host: ").append(host).append(":").append(port).append("\r\n");
+                    req.append("Upgrade: websocket\r\n");
+                    req.append("Connection: Upgrade\r\n");
+                    req.append("Sec-WebSocket-Key: ").append(key).append("\r\n");
+                    req.append("Sec-WebSocket-Version: 13\r\n\r\n");
+                    out.write(req.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                    out.flush();
+
+                    // read handshake response (skip headers)
+                    String line;
+                    while ((line = in.readLine()) != null && !line.isEmpty()) {
+                        // headers
+                    }
+                    running = true;
+                    cb.onOpen();
+                    char[] cbuf = new char[8192];
+                    StringBuilder frame = new StringBuilder();
+                    while (running) {
+                        int n = in.read(cbuf);
+                        if (n < 0) break;
+                        frame.append(cbuf, 0, n);
+                        // naive: process complete lines
+                        int idx;
+                        while ((idx = frame.indexOf("\n")) >= 0) {
+                            String msg = frame.substring(0, idx).replace("\r", "");
+                            frame.delete(0, idx + 1);
+                            if (!msg.isEmpty()) cb.onMessage(msg);
+                        }
+                    }
+                } catch (Exception e) {
+                    android.util.Log.e(TAG, "websocket error", e);
+                    main.post(() -> cb.onError(e.getMessage()));
+                } finally {
+                    running = false;
+                    try { if (in != null) in.close(); } catch (Exception ignored) {}
+                    try { if (out != null) out.close(); } catch (Exception ignored) {}
+                    try { if (socket != null) socket.close(); } catch (Exception ignored) {}
+                    in = null; out = null; socket = null;
+                    main.post(cb::onClose);
+                }
+            }, "ConnectSocket").start();
+        }
+
+        void send(String text) {
+            if (!running || out == null) return;
+            try {
+                byte[] payload = text.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                // RFC 6455 text frame
+                out.write(0x81); // FIN + text opcode
+                if (payload.length <= 125) {
+                    out.write(payload.length);
+                } else if (payload.length <= 65535) {
+                    out.write(126);
+                    out.write((payload.length >>> 8) & 0xFF);
+                    out.write(payload.length & 0xFF);
+                } else {
+                    out.write(127);
+                    for (int i = 56; i >= 0; i -= 8) out.write((payload.length >>> i) & 0xFF);
+                }
+                out.write(payload);
+                out.flush();
+            } catch (Exception e) {
+                android.util.Log.e(TAG, "ws send failed", e);
+            }
+        }
+
+        void close() {
+            running = false;
+            try { socket.close(); } catch (Exception ignored) {}
+        }
+
+        interface Callbacks {
+            void onOpen();
+            void onMessage(String text);
+            void onClose();
+            void onError(String message);
+        }
+
+        static byte[] randomBytes(int n) {
+            byte[] b = new byte[n];
+            new java.util.Random().nextBytes(b);
+            return b;
+        }
+
+        static String base64(byte[] b) {
+            return android.util.Base64.encodeToString(b, android.util.Base64.NO_WRAP);
+        }
+    }
+}

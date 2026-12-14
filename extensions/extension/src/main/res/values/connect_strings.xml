@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- app.template.extension.connect -->
+    <string name="morphe_music_connect_disconnected">Disconnected</string>
+    <string name="morphe_music_connect_no_song">No song</string>
+    <string name="morphe_music_connect_discover">Discover players</string>
+    <string name="morphe_music_connect_discovering">Discovering players…</string>
+    <string name="morphe_music_connect_connect">Connect</string>
+    <string name="morphe_music_connect_connecting">Connecting…</string>
+    <string name="morphe_music_connect_found">Found %d player(s)</string>
+    <string name="morphe_music_connect_connecting_to">Connecting to %s…</string>
+    <string name="morphe_music_connect_connected">Connected</string>
+    <string name="morphe_music_connect_playing">Playing</string>
+    <string name="morphe_music_connect_paused">Paused</string>
+    <string name="morphe_music_connect_enabled_title">Enable YouTube Music Connect</string>
+    <string name="morphe_music_connect_enabled_summary">Discover and remote-control Pear Desktop players on your LAN</string>
+    <string name="morphe_music_connect_disconnect">Disconnect</string>
+</resources>
