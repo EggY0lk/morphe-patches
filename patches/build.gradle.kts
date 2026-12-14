@@ -5,17 +5,17 @@ plugins {
     alias(libs.plugins.animalsniffer)
 }
 
-group = "app.morphe.ytconnect"
+group = "app.morphe.ytmconnect"
 
 patches {
     about {
         // Pull request builds pass -PpatchesName to tell test builds apart from releases.
         name = providers.gradleProperty("patchesName").getOrElse("YouTube Music Connect")
         description = "Spotify Connect-like remote playback control for YouTube Music via Pear Desktop"
-        source = "git@github.com:EggY0lk/morphe-patches-ytconnect.git"
+        source = "git@github.com:EggY0lk/morphe-patches-ytm-connect.git"
         author = "EggY0lk"
         contact = "na"
-        website = "https://github.com/EggY0lk/morphe-patches-ytconnect"
+        website = "https://github.com/EggY0lk/morphe-patches-ytm-connect"
         license = "GNU General Public License v3.0, with additional GPL section 7 requirements"
     }
 }

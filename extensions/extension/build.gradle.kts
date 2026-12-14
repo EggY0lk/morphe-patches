@@ -1,9 +1,9 @@
 extension {
-    name = "extensions/ytconnect.mpe"
+    name = "extensions/ytmconnect.mpe"
 }
 
 android {
-    namespace = "app.morphe.ytconnect.extension"
+    namespace = "app.morphe.ytmconnect.extension"
     compileSdk = 34
 
     defaultConfig {

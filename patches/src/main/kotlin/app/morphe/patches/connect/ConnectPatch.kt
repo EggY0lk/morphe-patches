@@ -6,7 +6,7 @@ import app.morphe.patcher.patch.resourceXml
 import app.morphe.patcher.Fingerprint
 import app.morphe.patches.connect.shared.Constants.COMPATIBILITY_YOUTUBE_MUSIC
 
-private const val EXTENSION_CLASS = "Lapp/morphe/ytconnect/extension/connect/ConnectActivity;"
+private const val EXTENSION_CLASS = "Lapp/morphe/ytmconnect/extension/connect/ConnectActivity;"
 
 /** Fingerprint for YouTube Music's MusicActivity.onCreate. */
 private val musicActivityOnCreateFingerprint = Fingerprint(
@@ -50,7 +50,7 @@ val youTubeMusicConnectPatch = patch(
         connectResources,
     )
 
-    extendWith("extensions/ytconnect.mpe")
+    extendWith("extensions/ytmconnect.mpe")
 
     execute {
         // Hook ConnectManager discovery startup into YouTube Music's MusicActivity.onCreate.

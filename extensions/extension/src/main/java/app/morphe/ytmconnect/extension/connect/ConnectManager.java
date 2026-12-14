@@ -1,4 +1,4 @@
-package app.morphe.ytconnect.extension.connect;
+package app.morphe.ytmconnect.extension.connect;
 
 /**
  * YouTube Music Connect client (remote half).
