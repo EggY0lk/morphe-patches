@@ -560,6 +560,9 @@ public class Settings extends SharedYouTubeSettings {
     // Jam queue sharing
     public static final BooleanSetting JAM_ENABLED = new BooleanSetting("morphe_music_jam_enabled", FALSE, true);
 
+    // YouTube Music Connect
+    public static final BooleanSetting CONNECT_ENABLED = new BooleanSetting("morphe_music_connect_enabled", FALSE, true);
+
     // Miniplayer
     public static final BooleanSetting DISABLE_MINIPLAYER_SWIPE_TO_CHANGE_TRACK = new BooleanSetting("morphe_music_disable_miniplayer_swipe_to_change_track", FALSE, true);
     public static final BooleanSetting ENABLE_FORCED_MINIPLAYER = new BooleanSetting("morphe_music_enable_forced_miniplayer", FALSE, true);

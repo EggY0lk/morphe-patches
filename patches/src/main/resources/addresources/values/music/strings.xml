@@ -52,6 +52,22 @@ Second \"item\" text"</string>
     <string name="morphe_music_jam_package_saved">Package saved. Set up Jam Layer to connect</string>
     <string name="morphe_music_jam_disconnected">Jam disconnected</string>
     <string name="morphe_music_jam_enable_layer_first">Enable Jam Layer first</string>
+
+    <!-- app.morphe.patches.music.interaction.connect -->
+    <string name="morphe_music_connect_enabled_title">Enable YouTube Music Connect</string>
+    <string name="morphe_music_connect_enabled_summary">Discover and remote-control Pear Desktop players on your LAN</string>
+    <string name="morphe_music_connect_discover">Discover players</string>
+    <string name="morphe_music_connect_connect">Connect</string>
+    <string name="morphe_music_connect_connecting">Connecting…</string>
+    <string name="morphe_music_connect_disconnect">Disconnect</string>
+    <string name="morphe_music_connect_discovering">Discovering players…</string>
+    <string name="morphe_music_connect_found">Found %d player(s)</string>
+    <string name="morphe_music_connect_connecting_to">Connecting to %s…</string>
+    <string name="morphe_music_connect_connected">Connected</string>
+    <string name="morphe_music_connect_disconnected">Disconnected</string>
+    <string name="morphe_music_connect_playing">Playing</string>
+    <string name="morphe_music_connect_paused">Paused</string>
+    <string name="morphe_music_connect_no_song">No song</string>
     <string name="morphe_music_jam_enable_patch_first">Enable Jam queue sharing in settings, then restart YouTube Music</string>
     <string name="morphe_music_jam_install_layer_first">Install the selected Jam Layer package first</string>
     <string name="morphe_music_jam_join_hint">Enter the code shown on the host. Wi-Fi Aware can connect nearby devices even when their LANs differ</string>
