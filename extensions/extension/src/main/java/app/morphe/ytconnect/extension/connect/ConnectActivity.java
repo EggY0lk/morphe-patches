@@ -1,6 +1,6 @@
-package app.template.extension.connect;
+package app.morphe.ytconnect.extension.connect;
 
-import app.template.extension.R;
+import app.morphe.ytconnect.extension.R;
 import android.app.Activity;
 import android.content.Context;
 import android.os.Bundle;

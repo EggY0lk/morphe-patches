@@ -1,4 +1,4 @@
-package app.template.extension.connect;
+package app.morphe.ytconnect.extension.connect;
 
 import java.util.UUID;
 
